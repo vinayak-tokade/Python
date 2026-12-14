@@ -79,6 +79,11 @@ def create_app(
             rating_row = conn.execute("SELECT ROUND(AVG(score), 1) AS avg_r FROM ratings").fetchone()
             completed_row = conn.execute("SELECT COUNT(*) AS cnt FROM bookings WHERE status = 'Completed'").fetchone()
 
+            # Feature 4 open offers (prioritizing offers the active member can book immediately)
+            open_other = [o for o in all_offers if o["open_slots"] > 0 and o["mentor_id"] != ctx["current_member"]["id"]]
+            open_own = [o for o in all_offers if o["open_slots"] > 0 and o["mentor_id"] == ctx["current_member"]["id"]]
+            popular_offers = (open_other + open_own + all_offers)[:4]
+
             stats = {
                 "available_offers": available_offers,
                 "avg_rating": rating_row["avg_r"] if rating_row and rating_row["avg_r"] is not None else None,
@@ -88,7 +93,7 @@ def create_app(
             return render_template(
                 "index.html",
                 **ctx,
-                popular_offers=all_offers[:4],
+                popular_offers=popular_offers,
                 stats=stats,
             )
         finally:

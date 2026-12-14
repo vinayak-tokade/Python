@@ -1,24 +1,45 @@
 window.SkillSwap = (() => {
-  const memberSelect = document.getElementById("member-select");
+  const THEME_KEY = "skillswap_theme";
+  const themeToggle = document.getElementById("theme-toggle");
   const notifBtn = document.getElementById("notif-btn");
   const notifPopover = document.getElementById("notif-popover");
+  const profileBtn = document.getElementById("profile-pill-btn");
+  const profileMenu = document.getElementById("profile-menu");
   const mobileMenuBtn = document.getElementById("mobile-menu-btn");
   const navLinks = document.getElementById("nav-links");
 
-  const watchDemoBtn = document.getElementById("watch-demo-btn");
-  const demoModal = document.getElementById("demo-modal");
-  const closeDemoModal = document.getElementById("close-demo-modal");
-  const demoCloseBtn = document.getElementById("demo-close-btn");
+  function getTheme() {
+    return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  }
+
+  function applyTheme(theme) {
+    const next = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // ignore storage restrictions
+    }
+    if (themeToggle) {
+      const label = next === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+      themeToggle.setAttribute("aria-label", label);
+      themeToggle.setAttribute("title", label);
+    }
+  }
+
+  applyTheme(getTheme());
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      applyTheme(getTheme() === "dark" ? "light" : "dark");
+    });
+  }
 
   function showToast(message, isError = false) {
     const container = document.getElementById("toast-container");
     if (!container) return;
     const toast = document.createElement("div");
-    toast.className = "toast";
-    if (isError) {
-      toast.style.borderColor = "rgba(239, 68, 68, 0.65)";
-      toast.style.color = "#fecaca";
-    }
+    toast.className = isError ? "toast toast-error" : "toast";
     toast.textContent = message;
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 3500);
@@ -29,13 +50,15 @@ window.SkillSwap = (() => {
     const normalized = iso.endsWith("Z") ? iso : `${iso}Z`;
     const dt = new Date(normalized);
     if (Number.isNaN(dt.getTime())) return iso;
-    return dt.toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "UTC",
-    }) + " UTC";
+    return (
+      dt.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "UTC",
+      }) + " UTC"
+    );
   }
 
   function escapeHtml(text) {
@@ -56,9 +79,26 @@ window.SkillSwap = (() => {
     }
   }
 
-  if (memberSelect) {
-    memberSelect.addEventListener("change", async (e) => {
-      const memberId = Number(e.target.value);
+  if (notifBtn && notifPopover) {
+    notifBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (profileMenu) profileMenu.classList.add("hidden");
+      notifPopover.classList.toggle("hidden");
+    });
+  }
+
+  if (profileBtn && profileMenu) {
+    profileBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (notifPopover) notifPopover.classList.add("hidden");
+      const open = !profileMenu.classList.toggle("hidden");
+      profileBtn.setAttribute("aria-expanded", String(open));
+    });
+
+    profileMenu.addEventListener("click", async (e) => {
+      const item = e.target.closest("[data-switch-member]");
+      if (!item) return;
+      const memberId = Number(item.dataset.switchMember);
       try {
         const res = await fetch("/api/members/switch", {
           method: "POST",
@@ -77,38 +117,19 @@ window.SkillSwap = (() => {
     });
   }
 
-  if (notifBtn && notifPopover) {
-    notifBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      notifPopover.classList.toggle("hidden");
-    });
-    document.addEventListener("click", (e) => {
-      if (!notifPopover.contains(e.target) && e.target !== notifBtn) {
-        notifPopover.classList.add("hidden");
-      }
-    });
-  }
+  document.addEventListener("click", (e) => {
+    if (notifPopover && !notifPopover.contains(e.target) && !notifBtn?.contains(e.target)) {
+      notifPopover.classList.add("hidden");
+    }
+    if (profileMenu && !profileMenu.contains(e.target) && !profileBtn?.contains(e.target)) {
+      profileMenu.classList.add("hidden");
+      profileBtn?.setAttribute("aria-expanded", "false");
+    }
+  });
 
   if (mobileMenuBtn && navLinks) {
     mobileMenuBtn.addEventListener("click", () => {
       navLinks.classList.toggle("open");
-    });
-  }
-
-  function closeDemo() {
-    if (demoModal) demoModal.classList.add("hidden");
-  }
-
-  if (watchDemoBtn && demoModal) {
-    watchDemoBtn.addEventListener("click", () => {
-      demoModal.classList.remove("hidden");
-    });
-  }
-  if (closeDemoModal) closeDemoModal.addEventListener("click", closeDemo);
-  if (demoCloseBtn) demoCloseBtn.addEventListener("click", closeDemo);
-  if (demoModal) {
-    demoModal.addEventListener("click", (e) => {
-      if (e.target === demoModal) closeDemo();
     });
   }
 

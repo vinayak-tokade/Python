@@ -24,10 +24,10 @@
 
       if (wallet.reconciles) {
         reconcileBadge.textContent = "Ledger Reconciled";
+        reconcileBadge.classList.remove("is-error");
       } else {
         reconcileBadge.textContent = "Reconciliation Mismatch";
-        reconcileBadge.style.background = "var(--danger-soft)";
-        reconcileBadge.style.color = "#fca5a5";
+        reconcileBadge.classList.add("is-error");
       }
 
       if (!transactions || transactions.length === 0) {

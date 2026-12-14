@@ -6,7 +6,12 @@ DEFAULT_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inst
 
 
 def get_db_path() -> str:
-    return os.environ.get("SKILLSWAP_DB_PATH", DEFAULT_DB_PATH)
+    env_path = os.environ.get("SKILLSWAP_DB_PATH")
+    if env_path:
+        return env_path
+    if os.environ.get("VERCEL"):
+        return "/tmp/skillswap.db"
+    return DEFAULT_DB_PATH
 
 
 def get_connection(db_path: str | None = None) -> sqlite3.Connection:
